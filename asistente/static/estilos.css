@@ -1,0 +1,471 @@
+/* Atkinson Hyperlegible: pensada para gente con poca vista. En una comunidad hay vecinos de todas las edades. */
+@font-face {
+  font-family: "Atkinson";
+  src: url("atkinson.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --toldo: light-dark(#0f6b45, #17855a);
+  --toldo-claro: light-dark(#ffffff, #dcebe3);
+  --fachada: light-dark(#e9efee, #12201b);
+  --papel: light-dark(#ffffff, #1a2b25);
+  --tinta: light-dark(#14251e, #e6efeb);
+  --tinta-suave: light-dark(#50655c, #a3b8af);
+  --linea: light-dark(#c9d5d0, #33483f);
+  --azulejo: light-dark(#1b4f91, #8dbcf5);
+  --subrayado: light-dark(#ffe66b, #6b5a00);
+  --aviso: light-dark(#9c2f12, #ff9b80);
+  --franja: 28px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  background: var(--fachada);
+  color: var(--tinta);
+  font: 400 1.125rem/1.5 "Atkinson", system-ui, sans-serif;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--azulejo);
+  outline-offset: 2px;
+}
+
+/* ----- El toldo ----- */
+
+.portal {
+  position: relative;
+  z-index: 1;
+  background: var(--papel);
+}
+
+.portal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+}
+
+.portal h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.awning {
+  height: 34px;
+  background: repeating-linear-gradient(90deg, var(--toldo) 0 var(--franja), var(--toldo-claro) var(--franja) calc(2 * var(--franja)));
+  /* El borde de abajo son medios círculos, uno por franja. */
+  mask:
+    linear-gradient(#000 0 0) top / 100% 20px no-repeat,
+    radial-gradient(circle at 50% 0, #000 13.5px, transparent 14px) 0 20px / var(--franja) 14px repeat-x;
+}
+
+.open-panel,
+.close-panel {
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  background: none;
+  padding: 0.45rem 0.8rem;
+  font-size: 1rem;
+}
+
+/* ----- Conversación ----- */
+
+.chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  margin-top: -14px;
+}
+
+.scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2.5rem 1rem 1rem;
+}
+
+.welcome,
+.messages,
+.composer > * {
+  max-width: 42rem;
+  margin-inline: auto;
+}
+
+.welcome h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.welcome p {
+  margin-top: 0.75rem;
+  max-width: 34rem;
+  color: var(--tinta-suave);
+}
+
+.welcome ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--linea);
+}
+
+.welcome li button {
+  width: 100%;
+  padding: 0.85rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  background: none;
+  text-align: left;
+  color: var(--azulejo);
+}
+
+.welcome li button:hover {
+  background: var(--papel);
+}
+
+.messages {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.messages li {
+  overflow-wrap: anywhere;
+}
+
+.from-me {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px 14px 2px 14px;
+  background: var(--toldo);
+  color: #fff;
+}
+
+.reply p {
+  max-width: 38rem;
+  white-space: pre-line;
+}
+
+.waiting {
+  color: var(--tinta-suave);
+}
+
+.waiting::after {
+  content: "";
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: puntos 1.2s steps(1) infinite;
+}
+
+@keyframes puntos {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+.failed {
+  color: var(--aviso);
+}
+
+/* La cita lleva al artículo. */
+.cite {
+  border: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--azulejo);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.sources {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.6rem;
+}
+
+.sources details {
+  border-left: 4px solid var(--subrayado);
+  padding-left: 0.75rem;
+}
+
+.sources li + li {
+  margin-top: 0.4rem;
+}
+
+.sources summary {
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--tinta-suave);
+}
+
+.sources details p {
+  font-size: 1rem;
+  padding: 0.25rem 0 0.4rem;
+}
+
+/* Lo que hay que confirmar es lo único que parece un papel: es lo que compromete a algo. */
+.ticket {
+  margin-top: 0.9rem;
+  max-width: 24rem;
+  padding: 1rem;
+  background: var(--papel);
+  border: 2px solid var(--toldo);
+  border-radius: 6px;
+}
+
+.ticket strong {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.ticket-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.ticket button,
+.field button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 6px;
+  border: 1px solid var(--linea);
+  background: none;
+}
+
+.ticket button.yes,
+.field button {
+  border-color: var(--toldo);
+  background: var(--toldo);
+  color: #fff;
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ticket [role="status"]:empty {
+  display: none;
+}
+
+.ticket [role="status"] {
+  margin-top: 0.6rem;
+}
+
+.composer {
+  padding: 0.75rem 1rem max(0.9rem, env(safe-area-inset-bottom));
+  background: var(--papel);
+  border-top: 1px solid var(--linea);
+}
+
+.composer label {
+  display: block;
+  font-size: 1rem;
+  color: var(--tinta-suave);
+}
+
+.notice {
+  font-size: 1rem;
+  padding-bottom: 0.4rem;
+}
+
+.field {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.field textarea {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  min-height: 2.75rem;
+  max-height: 8.5rem;
+  padding: 0.55rem 0.75rem;
+  resize: none;
+  border: 1px solid var(--tinta-suave);
+  border-radius: 6px;
+  background: var(--fachada);
+}
+
+/* ----- Reglamento y reservas ----- */
+
+.panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--papel);
+  color: inherit;
+  padding: 1.25rem;
+  border: 0;
+}
+
+.panel h2 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.panel section + section {
+  margin-top: 1.75rem;
+}
+
+.bookings {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.5rem;
+}
+
+.bookings li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.bookings strong {
+  display: block;
+}
+
+.empty {
+  margin-top: 0.4rem;
+  color: var(--tinta-suave);
+  font-size: 1rem;
+}
+
+.panel h3 {
+  margin-top: 1.4rem;
+  font-size: 1rem;
+  color: var(--toldo);
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  padding-block: 0.6rem;
+  font-size: 1rem;
+  line-height: 1.45;
+  scroll-margin-block: 5rem;
+}
+
+.rule b:first-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+
+.rule mark {
+  background: none;
+  color: inherit;
+}
+
+/* El artículo citado queda marcado con rotulador, de izquierda a derecha. */
+.rule.cited mark {
+  background: linear-gradient(var(--subrayado) 0 0) no-repeat 0 / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rule.cited mark {
+    animation: rotulador 0.7s ease-out;
+  }
+
+  @keyframes rotulador {
+    from {
+      background-size: 0 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting::after {
+    animation: none;
+    content: "...";
+  }
+}
+
+/* En pantallas pequeñas el panel se abre encima. */
+@media (width < 62rem) {
+  .panel {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding-bottom: 5rem;
+  }
+
+  .close-panel {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    background: var(--toldo);
+    border-color: var(--toldo);
+    color: #fff;
+    font-weight: 700;
+    padding-block: 0.7rem;
+  }
+}
+
+/* En las grandes está siempre al lado, para leer la norma mientras lees la respuesta. */
+@media (width >= 62rem) {
+  body {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 26rem;
+  }
+
+  .portal {
+    grid-column: 1 / -1;
+  }
+
+  .portal-row {
+    padding-inline: 1.5rem;
+  }
+
+  .panel {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    margin-top: -14px;
+    padding: 2.5rem 1.5rem 2rem;
+    border-left: 1px solid var(--linea);
+  }
+
+  .open-panel,
+  .close-panel {
+    display: none;
+  }
+}

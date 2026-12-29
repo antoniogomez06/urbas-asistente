@@ -1,0 +1,65 @@
+name: Evaluación
+
+# Aparte de los tests: descarga modelos de verdad y tarda varios minutos.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["asistente/**.py", "evaluacion/**", "normas/**", ".github/workflows/evaluacion.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evaluacion
+  cancel-in-progress: true
+
+env:
+  FASTEMBED_CACHE_PATH: /home/runner/modelos
+
+jobs:
+  busqueda:
+    name: Búsqueda
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: &servicios
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: asistente, POSTGRES_PASSWORD: asistente, POSTGRES_DB: asistente }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U asistente" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - uses: actions/cache@v6
+        with:
+          path: /home/runner/modelos
+          key: modelos-${{ hashFiles('.github/workflows/evaluacion.yml') }}
+      - run: >
+          uv run python -m evaluacion.buscar
+          sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+          jinaai/jina-embeddings-v2-base-es
+          sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+          google/embeddinggemma-300m
+          | tee -a "$GITHUB_STEP_SUMMARY"
+
+  conversacion:
+    name: Conversación
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services: *servicios
+    env:
+      LLM_URL: http://127.0.0.1:11434/v1
+      LLM_MODEL: qwen3:4b
+      LLM_EXTRA: '{"reasoning_effort": "none"}'
+      LLM_TIMEOUT: "300"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: |
+          docker run --detach --name ollama --publish 11434:11434 ollama/ollama
+          docker exec ollama ollama pull "$LLM_MODEL"
+      - run: uv run python -m evaluacion.conversar | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

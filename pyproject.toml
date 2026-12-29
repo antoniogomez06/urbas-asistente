@@ -1,0 +1,28 @@
+[project]
+name = "urbas-asistente"
+version = "1.0.0"
+description = "Asistente para vecinos: responde sobre las normas citando el artículo y prepara reservas"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.135",
+  "fastembed>=0.7",
+  "httpx>=0.28",
+  "psycopg[binary,pool]>=3.2",
+  "pydantic-settings>=2.10",
+  "uvicorn>=0.40",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.14"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"] # E501: de las líneas se ocupa el formateador. RUF: tildes y comillas del español
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

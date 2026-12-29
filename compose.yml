@@ -1,0 +1,28 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: asistente
+      POSTGRES_PASSWORD: asistente
+      POSTGRES_DB: asistente
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U asistente
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgresql://asistente:asistente@db:5432/asistente
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["modelos:/modelos"]
+    extra_hosts: ["host.docker.internal:host-gateway"] # para usar un Ollama instalado en el equipo
+
+volumes:
+  db:
+  modelos:

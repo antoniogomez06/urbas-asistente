@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title>Asistente de vecinos</title>
+    <meta name="description" content="Pregunta por las normas de la comunidad y reserva las pistas escribiendo." />
+    <meta name="theme-color" content="#0f6b45" />
+    <link rel="icon" href="icono.svg" type="image/svg+xml" />
+    <link rel="preload" href="atkinson.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="estilos.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="portal">
+      <div class="portal-row">
+        <h1 id="community">Asistente de vecinos</h1>
+        <button type="button" class="open-panel" popovertarget="panel">Reglamento</button>
+      </div>
+      <div class="awning" aria-hidden="true"></div>
+    </header>
+
+    <main class="chat">
+      <div class="scroll" id="scroll">
+        <section class="welcome" id="welcome">
+          <h2>¿Qué necesitas saber?</h2>
+          <p>Respondo con lo que dice el reglamento, y te enseño el artículo. También te preparo reservas de las pistas y la barbacoa.</p>
+          <ul id="examples">
+            <li><button type="button">¿Hasta qué hora puedo hacer ruido un sábado?</button></li>
+            <li><button type="button">Quiero poner un toldo en la terraza</button></li>
+            <li><button type="button">¿Qué hay libre en pádel mañana por la tarde?</button></li>
+            <li><button type="button">Resérvame la barbacoa para el sábado</button></li>
+          </ul>
+        </section>
+        <ol class="messages" id="messages" role="log" aria-label="Conversación"></ol>
+      </div>
+
+      <form class="composer" id="composer">
+        <p class="notice" id="notice" hidden>No hay ningún modelo de IA configurado, así que solo busco en el reglamento.</p>
+        <label for="message">Escribe tu pregunta</label>
+        <div class="field">
+          <textarea id="message" name="message" rows="1" maxlength="500" required placeholder="¿Puedo…?"></textarea>
+          <button type="submit" id="send">Preguntar</button>
+        </div>
+      </form>
+    </main>
+
+    <aside class="panel" id="panel" popover aria-label="Reglamento y reservas">
+      <section aria-labelledby="bookings-title">
+        <h2 id="bookings-title">Tus reservas</h2>
+        <ul class="bookings" id="bookings"></ul>
+        <p class="empty" id="no-bookings">No tienes ninguna. Pídemela en el chat.</p>
+      </section>
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title">Reglamento</h2>
+        <div id="rules"></div>
+      </section>
+      <button type="button" class="close-panel" popovertarget="panel" popovertargetaction="hide">Volver al chat</button>
+    </aside>
+  </body>
+</html>
