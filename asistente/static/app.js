@@ -69,9 +69,12 @@ function scrollDown() {
 
 /** Convierte las citas [12] en botones y deja el resto como texto. */
 function withCitations(text) {
-  return text.split(/(\[\d+\])/).map((part) => {
+  return text.split(/(\[\d+\])/).map((part, i, parts) => {
     const number = Number(part.match(/^\[(\d+)\]$/)?.[1]);
-    return number ? el("button", { type: "button", className: "cite", text: `art. ${number}`, on: { click: () => openRule(number) } }) : part;
+    if (!number) return part;
+    // Unas veces escribe "[26]" y otras "según el artículo [26]". Que no salga "artículo art. 26".
+    const label = /art[íi]culos?\s*$/i.test(parts[i - 1] ?? "") ? `${number}` : `art. ${number}`;
+    return el("button", { type: "button", className: "cite", text: label, on: { click: () => openRule(number) } });
   });
 }
 
