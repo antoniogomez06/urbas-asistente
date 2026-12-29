@@ -1,23 +1,29 @@
-from asistente.search import by_words, fuse, search
+import pytest
+
+from asistente.search import search
+from evaluacion.buscar import fuse, score
 from tests.conftest import FakeEmbedder
 
 
-def test_no_importan_las_tildes_ni_las_palabras_que_sobran(conn):
-    assert by_words(conn, "cuanto cuesta un tendido electrico para cargar el coche")[0] == 24
-    assert by_words(conn, "¿Hay que poner fianza para la sala común?")[0] == 20
+@pytest.mark.parametrize(
+    ("question", "article"),
+    [
+        ("¿Puedo colgar la ropa en el balcón?", 5),
+        ("cuanta fianza hay que dejar en la sala comun", 20),
+        ("lavar el coche en el garaje", 26),
+    ],
+)
+def test_lo_mas_parecido_sale_primero(conn, question, article):
+    assert search(conn, FakeEmbedder(), question)[0].number == article
 
 
-def test_sin_palabras_utiles_no_encuentra_nada(conn):
-    assert by_words(conn, "¿y esto de aquí?") == []
-
-
-def test_fusion_gana_quien_sale_bien_en_las_dos_listas():
-    assert fuse([1, 2, 3], [2, 4, 1])[0] == 2
-    assert fuse([], [7, 8]) == [7, 8]
-
-
-def test_devuelve_articulos_completos_y_en_orden(conn):
+def test_devuelve_articulos_completos(conn):
     found = search(conn, FakeEmbedder(), "¿Puedo colgar la ropa en el balcón?", limit=3)
-    assert found[0].number == 5
-    assert "tendederos" in found[0].body
     assert len(found) == 3
+    assert "tendederos" in found[0].body
+    assert found[0].chapter == "Convivencia"
+
+
+def test_las_medidas_de_la_evaluacion():
+    assert score([([5, 1], [5]), ([2, 3, 5], [5]), ([1], [9])]) == (1 / 3, 2 / 3, pytest.approx((1 + 1 / 3) / 3))
+    assert fuse([1, 2, 3], [2, 4, 1])[0] == 2

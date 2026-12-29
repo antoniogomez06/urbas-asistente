@@ -16,7 +16,8 @@ class Settings(BaseSettings):
     timezone: str = "Europe/Madrid"
 
     # Convierte texto en vectores. Se descarga una vez y funciona sin conexión ni GPU.
-    embedding_model: str = "jinaai/jina-embeddings-v2-base-es"
+    # Es el que mejor sale de los cuatro que se comparan en evaluacion/buscar.py.
+    embedding_model: str = "google/embeddinggemma-300m"
 
     # Sirve cualquier servicio que hable el formato de OpenAI: Ollama, Gemini, Groq, OpenAI...
     # Sin LLM_URL la aplicación funciona igual, pero responde solo con los artículos que encuentra.

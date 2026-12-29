@@ -1,16 +1,6 @@
 -- Se ejecuta al arrancar. Todo es "if not exists", así que repetirlo no cambia nada.
 create extension if not exists vector;
-create extension if not exists unaccent;
 create extension if not exists btree_gist;
-
--- Búsqueda en español sin distinguir tildes: "padel" encuentra "pádel".
-do $$ begin
-  if not exists (select 1 from pg_ts_config where cfgname = 'es') then
-    create text search configuration es (copy = spanish);
-    alter text search configuration es
-      alter mapping for hword, hword_part, word with unaccent, spanish_stem;
-  end if;
-end $$;
 
 -- Un artículo del reglamento por fila. No hay índice para los vectores: con unas decenas de filas
 -- compararlos todos tarda menos de un milisegundo y no pierde ningún resultado.
@@ -20,11 +10,7 @@ create table if not exists rules (
   title text not null,
   body text not null,
   embedding vector,
-  fingerprint text not null,
-  words tsvector generated always as (
-    setweight(to_tsvector('es'::regconfig, title), 'A') ||
-    setweight(to_tsvector('es'::regconfig, body), 'B')
-  ) stored
+  fingerprint text not null -- cambia cuando cambia el texto o el modelo, y entonces se recalcula
 );
 
 create table if not exists courts (
