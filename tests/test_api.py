@@ -41,7 +41,7 @@ def test_reservar_desde_el_chat(app_with):
     with app_with(*script) as client:
         assert client.get("/api/inicio").json()["bookings"] == []
         events = ask(client, "Tenis dentro de tres días a las siete")
-        assert [name for name, _ in events] == ["step", "answer"]
+        assert [name for name, _ in events] == ["step", "step", "answer"]
         proposal = events[-1][1]["proposal"]["id"]
         assert client.get("/api/inicio").json()["bookings"] == []
 

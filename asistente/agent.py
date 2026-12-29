@@ -17,16 +17,19 @@ SYSTEM = """\
 Eres el asistente de los vecinos de {community}. Hoy es {today} y son las {time}.
 
 Normas de la comunidad:
-- Antes de responder sobre normas, horarios, multas o permisos usa buscar_normas.
-- Responde solo con lo que digan los artículos que te devuelva y cita su número entre corchetes: [12].
+- Con cada mensaje te llegan los artículos del reglamento que más se parecen. Casi siempre sirve solo \
+uno, y a veces ninguno. Si hacen falta otros, usa buscar_normas.
+- Responde solo con lo que digan los artículos y cita el número del que uses entre corchetes: [12].
 - Si ningún artículo responde a la pregunta, dilo claramente y recomienda preguntar a la \
 administradora. No completes con lo que te parezca lógico.
 
 Reservas:
-- Para saber qué hay libre usa ver_huecos. No des por libre una hora que no hayas consultado.
-- No puedes reservar ni cancelar. Solo puedes proponerlo, y el vecino lo confirma con un botón que le \
-aparece debajo de tu mensaje. No digas nunca que ya está reservado o cancelado.
-- Si falta el día o la hora, pregúntalo.
+- Si te dicen pista, día y hora, usa directamente proponer_reserva, que ya comprueba si está libre. Si \
+falta la hora, usa ver_huecos y ofrece las que haya. Si falta el día, pregúntalo.
+- Para cancelar usa proponer_cancelacion con el número que sale en sus reservas pendientes.
+- Tú no puedes reservar ni cancelar, solo proponerlo. El vecino lo confirma con un botón que le aparece \
+debajo de tu mensaje. No digas nunca que ya está hecho.
+- No anuncies lo que vas a hacer ni pidas permiso para consultar algo: usa la herramienta.
 
 Forma de escribir: español de España, de tú, una a tres frases y sin formato. Si la pregunta no tiene que \
 ver con la comunidad, di en una frase que no puedes ayudar con eso.
@@ -85,8 +88,18 @@ class Agent:
             yield self.only_search(box, question, "Ahora mismo no puedo redactar una respuesta. ")
 
     def _converse(self, box: Toolbox, history: list[dict], question: str) -> Iterator[Step | Answer]:
+        # Buscar no se deja a criterio del modelo. Los pequeños se lo saltaban y contestaban de
+        # memoria. Se añade la pregunta anterior para entender las que siguen el hilo: "¿y el domingo?".
+        yield Step(STEPS["buscar_normas"])
+        previous = [m["content"] for m in history if m["role"] == "user"][-1:]
+        articles = box.look_up(" ".join([*previous, question]))
+        content = (
+            f"{question}\n\nArtículos del reglamento que más se parecen:\n{articles}"
+            f"\n\nReservas pendientes de este vecino:\n{box.pending()}"
+        )
+
         tools = definitions(box.court_ids())
-        messages = [self._system(box.now), *history, {"role": "user", "content": question}]
+        messages = [self._system(box.now), *history, {"role": "user", "content": content}]
         for _ in range(self.max_steps):
             message = self.llm.chat(messages, tools)
             calls = message.get("tool_calls")

@@ -1,4 +1,6 @@
 import json
+from datetime import date, time
+from uuid import UUID
 
 from asistente.agent import Agent, Answer, Step, check_citations
 from asistente.llm import LLMError
@@ -14,27 +16,39 @@ def talk(box, llm, question="¿Puedo tender en el balcón?", history=()):
 
 
 def test_busca_responde_y_cita(box):
-    llm = ScriptedLLM(
-        use("buscar_normas", consulta="tender ropa balcón"), say("No, usa los tendederos interiores [5].")
-    )
+    llm = ScriptedLLM(say("No, usa los tendederos interiores [5]."))
     steps, answer = talk(box, llm)
     assert steps == ["Buscando en el reglamento"]
     assert answer.text == "No, usa los tendederos interiores [5]."
     assert [r.number for r in answer.sources] == [5]
 
 
-def test_el_modelo_recibe_el_articulo_y_la_fecha(box):
-    llm = ScriptedLLM(use("buscar_normas", consulta="tender ropa balcón"), say("No [5]."))
+def test_el_modelo_recibe_los_articulos_sin_tener_que_pedirlos(box):
+    llm = ScriptedLLM(say("No [5]."))
     talk(box, llm)
-    system, tool = llm.received[0][0]["content"], llm.received[1][-1]
-    assert "Hoy es martes 12 de enero" in system
-    assert "sábado 16 de enero: 2027-01-16" in system
-    assert tool["role"] == "tool"
-    assert "tendederos" in tool["content"]
+    system, question = llm.received[0]
+    assert "Hoy es martes 12 de enero" in system["content"]
+    assert "sábado 16 de enero: 2027-01-16" in system["content"]
+    assert question["content"].startswith("¿Puedo tender en el balcón?")
+    assert "[5] Tender la ropa. La ropa se tiende" in question["content"]
+
+
+def test_puede_volver_a_buscar_con_otras_palabras(box):
+    llm = ScriptedLLM(use("buscar_normas", consulta="fianza sala común"), say("Son 100 euros [20]."))
+    _, answer = talk(box, llm, "¿Cuánto hay que dejar?")
+    assert "[20] Sala común" in llm.received[1][-1]["content"]
+    assert [r.number for r in answer.sources] == [20]
+
+
+def test_entiende_una_pregunta_que_sigue_el_hilo(box):
+    llm = ScriptedLLM(say("Los sábados, a la 1:00 [20]."))
+    history = [{"role": "user", "content": "¿A qué hora cierra la sala común?"}, say("A las 23:00 [20].")]
+    talk(box, llm, "¿Y los sábados?", history)
+    assert "[20] Sala común" in llm.received[0][-1]["content"]
 
 
 def test_las_citas_inventadas_se_quitan(box):
-    llm = ScriptedLLM(use("buscar_normas", consulta="tender ropa balcón"), say("No se puede [5], y hay multa [99]."))
+    llm = ScriptedLLM(say("No se puede [5], y hay multa [99]."))
     _, answer = talk(box, llm)
     assert answer.text == "No se puede [5], y hay multa."
 
@@ -53,10 +67,20 @@ def test_reservar_deja_una_propuesta_pero_ninguna_reserva(box, ana):
         say("Te lo dejo listo para el viernes a las 18:00."),
     )
     steps, answer = talk(box, llm, "Resérvame pádel el viernes a las seis")
-    assert steps == ["Mirando qué hay libre", "Preparando la reserva"]
+    assert steps == ["Buscando en el reglamento", "Mirando qué hay libre", "Preparando la reserva"]
     assert answer.proposal["court"] == "Pádel 1"
     assert answer.proposal["starts_at"] == "2027-01-15T18:00:00+01:00"
     assert ana.mine() == []
+
+
+def test_cancelar_tambien_es_una_propuesta(box, ana):
+    ana.resolve(UUID(ana.propose_booking("tenis", date(2027, 1, 15), time(12, 0))["id"]), accept=True)
+    number = ana.mine()[0]["id"]
+    llm = ScriptedLLM(use("proponer_cancelacion", reserva=number), say("Confírmalo aquí debajo."))
+    _, answer = talk(box, llm, "Cancela lo del tenis")
+    assert f"- Reserva {number}: Tenis, viernes 15 de enero a las 12:00" in llm.received[0][-1]["content"]
+    assert answer.proposal["action"] == "cancel"
+    assert len(ana.mine()) == 1
 
 
 def test_si_se_equivoca_se_lo_explica_y_puede_rectificar(box):
@@ -75,7 +99,7 @@ def test_si_se_equivoca_se_lo_explica_y_puede_rectificar(box):
 
 
 def test_si_da_vueltas_se_corta(box):
-    llm = ScriptedLLM(*[use("mis_reservas")] * 10)
+    llm = ScriptedLLM(*[use("ver_huecos", pista="tenis", fecha="2027-01-15")] * 10)
     _, answer = talk(box, llm)
     assert "una cosa cada vez" in answer.text
     assert len(llm.received) == 4

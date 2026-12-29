@@ -32,23 +32,21 @@ def definitions(court_ids: list[str]) -> list[dict]:
     return [
         _tool(
             "buscar_normas",
-            "Busca en el reglamento de la comunidad. Úsala siempre que pregunten si algo se puede "
-            "hacer, horarios, límites, multas, dinero o a quién avisar.",
-            consulta={"type": "string", "description": "Qué buscar, con palabras del propio vecino"},
+            "Vuelve a buscar en el reglamento con otras palabras, si los artículos que ya tienes no sirven.",
+            consulta={"type": "string", "description": "Qué buscar"},
         ),
         _tool("ver_huecos", "Horas libres de una pista o de la barbacoa en un día.", pista=court, fecha=day),
-        _tool("mis_reservas", "Reservas pendientes del vecino, con su número."),
         _tool(
             "proponer_reserva",
             "Prepara una reserva para que el vecino la confirme con un botón. No reserva nada.",
             pista=court,
             fecha=day,
-            hora={"type": "string", "description": "Hora de inicio HH:MM, una de las que da ver_huecos"},
+            hora={"type": "string", "description": "Hora de inicio, HH:MM"},
         ),
         _tool(
             "proponer_cancelacion",
             "Prepara la cancelación de una reserva para que el vecino la confirme. No cancela nada.",
-            reserva={"type": "integer", "description": "Número que da mis_reservas"},
+            reserva={"type": "integer", "description": "Número de la reserva"},
         ),
     ]
 
@@ -57,7 +55,6 @@ def definitions(court_ids: list[str]) -> list[dict]:
 STEPS = {
     "buscar_normas": "Buscando en el reglamento",
     "ver_huecos": "Mirando qué hay libre",
-    "mis_reservas": "Consultando tus reservas",
     "proponer_reserva": "Preparando la reserva",
     "proponer_cancelacion": "Preparando la cancelación",
 }
@@ -86,10 +83,28 @@ class Toolbox:
         with self.connect() as conn:
             return search(conn, self.embedder, question, limit)
 
+    def look_up(self, query: str) -> str:
+        """Los artículos que más se parecen, escritos para el modelo. Quedan apuntados como consultados."""
+        found = self.search(query[:600])
+        self.consulted |= {r.number: r for r in found}
+        return "\n".join(f"[{r.number}] {r.text}" for r in found)
+
+    def pending(self) -> str:
+        with self.connect() as conn:
+            bookings = self.bookings(conn)
+            lines = [
+                f"- Reserva {b['id']}: {b['court']}, {long_date(at.date())} a las {at:%H:%M}"
+                for b in bookings.mine()
+                for at in [b["starts_at"].astimezone(bookings.tz)]
+            ]
+        return "\n".join(lines) or "Ninguna"
+
     def run(self, name: str, arguments: str) -> str:
         """El resultado siempre es texto. Si algo falla se le explica al modelo para que rectifique."""
         try:
             args = json.loads(arguments or "{}")
+            if name == "buscar_normas":
+                return self.look_up(str(args["consulta"]))
             with self.connect() as conn:
                 result = self._dispatch(name, args, self.bookings(conn))
         except BookingError as error:
@@ -100,24 +115,10 @@ class Toolbox:
 
     def _dispatch(self, name: str, args: dict, bookings: Bookings) -> object:
         match name:
-            case "buscar_normas":
-                found = search(bookings.conn, self.embedder, str(args["consulta"])[:300])
-                self.consulted |= {r.number: r for r in found}
-                return [{"articulo": r.number, "titulo": r.title, "texto": r.body} for r in found]
             case "ver_huecos":
                 day = date.fromisoformat(args["fecha"])
                 free = bookings.free_slots(args["pista"], day)
                 return {"dia": long_date(day), "horas_libres": [f"{s.starts_at:%H:%M}-{s.ends_at:%H:%M}" for s in free]}
-            case "mis_reservas":
-                return [
-                    {
-                        "reserva": b["id"],
-                        "pista": b["court"],
-                        "dia": long_date(b["starts_at"].astimezone(bookings.tz).date()),
-                        "hora": f"{b['starts_at'].astimezone(bookings.tz):%H:%M}",
-                    }
-                    for b in bookings.mine()
-                ]
             case "proponer_reserva":
                 self.proposal = bookings.propose_booking(
                     args["pista"], date.fromisoformat(args["fecha"]), time.fromisoformat(args["hora"])
