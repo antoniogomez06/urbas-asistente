@@ -25,6 +25,11 @@ def test_manda_lo_que_toca_y_devuelve_el_mensaje():
     assert client(handler, extra={"reasoning_effort": "low"}).chat([], []) == {"role": "assistant", "content": "Hola"}
 
 
+def test_quita_el_razonamiento_de_la_respuesta():
+    reply = ok({"role": "assistant", "content": "<think>A ver, el artículo 5...</think>\n\nNo se puede [5]."})
+    assert client(lambda _: reply).chat([], [])["content"] == "No se puede [5]."
+
+
 def test_reintenta_una_vez_si_esta_saturado():
     replies = [httpx.Response(429), ok({"role": "assistant", "content": "Ya"})]
     assert client(lambda _: replies.pop(0)).chat([], [])["content"] == "Ya"

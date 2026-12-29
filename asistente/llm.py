@@ -1,8 +1,12 @@
 """Llamadas al modelo de lenguaje, por HTTP y sin depender de la librería de ningún proveedor."""
 
+import re
 import time
 
 import httpx
+
+# Algunos modelos escriben su razonamiento dentro de la respuesta. Al vecino no le sirve.
+THINKING = re.compile(r"<think>.*?(</think>|$)", re.DOTALL)
 
 
 class LLMError(Exception):
@@ -49,6 +53,7 @@ class LLM:
             message = response.json()["choices"][0]["message"]
         except (ValueError, LookupError, TypeError) as error:
             raise LLMError("El modelo ha devuelto algo que no se entiende") from error
+        message["content"] = THINKING.sub("", message.get("content") or "").strip()
         # Las llamadas a herramientas se devuelven tal cual en la vuelta siguiente: algunos
         # proveedores meten dentro datos suyos que luego exigen.
         return {k: message[k] for k in ("role", "content", "tool_calls") if message.get(k)}
