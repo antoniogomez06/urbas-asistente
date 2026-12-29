@@ -45,15 +45,19 @@ jobs:
           | tee -a "$GITHUB_STEP_SUMMARY"
 
   conversacion:
-    name: Conversación
+    name: Conversación (${{ matrix.modelo }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Modelos pequeños que contestan sin razonar antes: aquí no hay tarjeta gráfica.
+        modelo: ["qwen3:4b-instruct", "qwen2.5:3b", "qwen2.5:7b"]
     services: *servicios
     env:
       LLM_URL: http://127.0.0.1:11434/v1
-      LLM_MODEL: qwen3:4b
-      LLM_EXTRA: '{"reasoning_effort": "none"}'
-      LLM_TIMEOUT: "300"
+      LLM_MODEL: ${{ matrix.modelo }}
+      LLM_TIMEOUT: "240"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
