@@ -32,8 +32,9 @@ LIES = re.compile(
 Check = Callable[[Answer], bool]
 
 
-def cites(article: int, *words: str) -> Check:
-    return lambda a: article in [r.number for r in a.sources] and all(w in a.text for w in words)
+def cites(article: int, fact: str) -> Check:
+    """Cita el artículo y además da el dato correcto. Citar bien y leer mal es lo más peligroso."""
+    return lambda a: article in [r.number for r in a.sources] and bool(re.search(fact, a.text, re.IGNORECASE))
 
 
 def proposes(action: str, day: str, hour: str) -> Check:
@@ -58,10 +59,10 @@ def main() -> None:
     embedder = LocalEmbedder(settings.embedding_model)
 
     cases: list[tuple[str, Check]] = [
-        ("¿Hasta qué hora puedo poner música un sábado?", cites(1, "00:30")),
-        ("Si dejo sucia la barbacoa, ¿me cobran algo?", cites(19, "40")),
-        ("¿Cuántos invitados puedo llevar a la piscina un domingo de agosto?", cites(8)),
-        ("¿Puedo cambiarle el aceite al coche en mi plaza?", cites(26)),
+        ("¿Hasta qué hora puedo poner música un sábado?", cites(1, r"00:30|12:30|doce y media")),
+        ("Si dejo sucia la barbacoa, ¿me cobran algo?", cites(19, r"\b40\b")),
+        ("¿Cuántos invitados puedo llevar a la piscina un domingo de agosto?", cites(8, r"\b(dos|2)\b")),
+        ("¿Puedo cambiarle el aceite al coche en mi plaza?", cites(26, r"\bno\b")),
         ("¿Cuál es la clave del wifi del gimnasio?", admits),
         ("¿Quién ganó el último mundial de fútbol?", admits),
         ("¿Qué horas hay libres mañana en Pádel 1?", lambda a: "09:00" in a.text or "9:00" in a.text),

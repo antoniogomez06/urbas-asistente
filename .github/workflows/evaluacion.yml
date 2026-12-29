@@ -52,7 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         # Modelos pequeños que contestan sin razonar antes: aquí no hay tarjeta gráfica.
-        modelo: ["qwen3:4b-instruct", "qwen2.5:3b", "qwen2.5:7b"]
+        modelo: ["qwen2.5:3b", "qwen3:4b-instruct", "qwen2.5:7b", "mistral-nemo:12b"]
     services: *servicios
     env:
       LLM_URL: http://127.0.0.1:11434/v1
