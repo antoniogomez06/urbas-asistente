@@ -2,7 +2,7 @@
 
 Un chat para una comunidad de vecinos. Responde a preguntas sobre las normas y enseña el artículo en el que se basa. También mira qué pistas hay libres y prepara la reserva, pero no la hace hasta que el vecino pulsa «Confirmar».
 
-Acompaña a [Urbas](https://portfolio-urbas.vercel.app), mi aplicación de reservas para urbanizaciones. Tiene su propia base de datos para poder probarlo por separado.
+Acompaña a [Urbas](https://github.com/antoniogomez06/urbas), mi aplicación de reservas para urbanizaciones. Tiene su propia base de datos para poder probarlo por separado.
 
 ![El asistente responde y marca el artículo en el reglamento](docs/captura.webp)
 
