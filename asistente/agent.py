@@ -115,7 +115,7 @@ class Agent:
                 name = call["function"]["name"]
                 yield Step(STEPS.get(name, "Pensando"))
                 result = box.run(name, call["function"].get("arguments", ""))
-                log.info("%s %s", name, call["function"].get("arguments", ""))
+                log.info("%s %s -> %s", name, call["function"].get("arguments", ""), result[:120])
                 messages.append({"role": "tool", "tool_call_id": call.get("id", name), "content": result})
         # Si da vueltas sin decidirse se corta: cada vuelta cuesta tiempo y dinero.
         yield Answer("Me he liado con esa petición. Prueba a pedirme una cosa cada vez.", [], box.proposal)

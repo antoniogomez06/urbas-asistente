@@ -2,9 +2,12 @@ import json
 from datetime import date, time
 from uuid import UUID
 
+import pytest
+
 from asistente.agent import Agent, Answer, Step, check_citations
 from asistente.llm import LLMError
 from asistente.rules import Rule
+from asistente.tools import parse_hour
 from tests.conftest import ScriptedLLM, say, use
 
 
@@ -71,6 +74,13 @@ def test_reservar_deja_una_propuesta_pero_ninguna_reserva(box, ana):
     assert answer.proposal["court"] == "Pádel 1"
     assert answer.proposal["starts_at"] == "2027-01-15T18:00:00+01:00"
     assert ana.mine() == []
+
+
+def test_entiende_la_hora_como_la_escriba_el_modelo():
+    for text in ("9:00", "09:00", "09:00:00", "9", "9h", "9.00", "09:00-10:30", "a las 9:00"):
+        assert parse_hour(text) == time(9, 0), text
+    with pytest.raises(ValueError):
+        parse_hour("por la tarde")
 
 
 def test_cancelar_tambien_es_una_propuesta(box, ana):

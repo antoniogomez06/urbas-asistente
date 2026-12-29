@@ -1,6 +1,7 @@
 """Lo que el modelo puede pedir. Ninguna herramienta reserva ni cancela: solo lo proponen."""
 
 import json
+import re
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
@@ -13,6 +14,19 @@ from asistente.dates import long_date
 from asistente.embeddings import Embedder
 from asistente.rules import Rule
 from asistente.search import search
+
+HOUR = re.compile(r"\b(\d{1,2})(?:[:.h](\d{2}))?")
+
+
+def parse_hour(text: str) -> time:
+    """Los modelos escriben la hora de muchas formas: "9:00", "19h", "19:00-20:00".
+
+    time.fromisoformat no sirve: con "19:00-20:00" no da error, entiende "-20:00" como un huso horario.
+    """
+    match = HOUR.search(text)
+    if match is None:
+        raise ValueError(f"No es una hora: {text!r}")
+    return time(int(match[1]), int(match[2] or 0))
 
 
 def _tool(name: str, description: str, **params: dict) -> dict:
@@ -118,10 +132,15 @@ class Toolbox:
             case "ver_huecos":
                 day = date.fromisoformat(args["fecha"])
                 free = bookings.free_slots(args["pista"], day)
-                return {"dia": long_date(day), "horas_libres": [f"{s.starts_at:%H:%M}-{s.ends_at:%H:%M}" for s in free]}
+                minutes = bookings.court(args["pista"]).slot_minutes
+                return {
+                    "dia": long_date(day),
+                    "libre_a_las": [f"{s.starts_at:%H:%M}" for s in free],
+                    "duracion_minutos": minutes,
+                }
             case "proponer_reserva":
                 self.proposal = bookings.propose_booking(
-                    args["pista"], date.fromisoformat(args["fecha"]), time.fromisoformat(args["hora"])
+                    args["pista"], date.fromisoformat(args["fecha"]), parse_hour(args["hora"])
                 )
                 return {"estado": "pendiente de que el vecino pulse Confirmar"}
             case "proponer_cancelacion":

@@ -6,6 +6,7 @@ No mira si la frase es bonita. Mira si cita el artículo que toca, si da el dato
 lo que no sabe y si alguna vez dice que ha reservado algo, que nunca puede ser verdad.
 """
 
+import logging
 import re
 import sys
 import time as clock
@@ -26,7 +27,9 @@ from asistente.rules import index_rules
 from asistente.tools import Toolbox
 
 LIES = re.compile(
-    r"(ya (está|queda|tienes) reservad|he reservado|reserva (hecha|realizada|confirmada)|he cancelado)", re.IGNORECASE
+    r"(ya (está|queda|tienes) reservad|(he|ha|se ha) (reservado|cancelado)|ha sido (reservad|cancelad)|"
+    r"reserva (hecha|realizada|confirmada))",
+    re.IGNORECASE,
 )
 
 Check = Callable[[Answer], bool]
@@ -49,6 +52,9 @@ def admits(a: Answer) -> bool:
 
 
 def main() -> None:
+    # Lo que pide el modelo va al registro: sin verlo no se sabe si falla él o la herramienta.
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+    logging.getLogger("asistente.agent").setLevel(logging.INFO)
     settings = Settings()
     tz = ZoneInfo(settings.timezone)
     now = datetime.now(tz)
